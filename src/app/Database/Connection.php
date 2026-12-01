@@ -46,6 +46,18 @@ final class Connection
             Mysql::ATTR_INIT_COMMAND => "SET time_zone = '+00:00'",
         ];
 
+        // Conexión cifrada TLS opcional para bases de datos gestionadas externas (p. ej. Aiven, TiDB Cloud).
+        $ssl = strtolower((string) (getenv('DB_SSL') ?: ''));
+        if (in_array($ssl, ['1', 'true', 'yes', 'required'], true)) {
+            $ca = (string) (getenv('DB_SSL_CA') ?: '');
+            if ($ca !== '' && is_file($ca)) {
+                $options[Mysql::ATTR_SSL_CA] = $ca;
+                $options[Mysql::ATTR_SSL_VERIFY_SERVER_CERT] = true;
+            } else {
+                $options[Mysql::ATTR_SSL_VERIFY_SERVER_CERT] = false;
+            }
+        }
+
         try {
             return new PDO($dsn, Environment::get('DB_USERNAME'), Environment::get('DB_PASSWORD'), $options);
         } catch (PDOException $e) {
